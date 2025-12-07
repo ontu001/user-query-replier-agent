@@ -1,0 +1,594 @@
+{
+  "name": "User Query replier Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -656,
+        8
+      ],
+      "id": "adb6bf4a-c254-478b-8e3a-0b0da7167868",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "Z1CSfzxqjVzjlQQy",
+          "name": "Personal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "user-query-replier-agent",
+          "mode": "list",
+          "cachedResultName": "user-query-replier-agent"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        -432,
+        8
+      ],
+      "id": "b5eb06ed-ba85-4a3d-b23d-3d16f1993be1",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "EEVCEccBZSCVaj1P",
+          "name": "KraftVen"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -424,
+        232
+      ],
+      "id": "9bf85c6d-4fed-46be-a16f-28cd7d525bab",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "1pFcvdyCPe9P1fDE",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        -224,
+        224
+      ],
+      "id": "a8cb34c6-f737-49cf-8aab-bc42d3e982bf",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1YHNPxPBvXx9a6T-OqtHKcX_mfeJ2eep2",
+          "mode": "list",
+          "cachedResultName": "rohanur",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1YHNPxPBvXx9a6T-OqtHKcX_mfeJ2eep2"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -880,
+        8
+      ],
+      "id": "d53d8852-dead-48e4-84b2-9efc8a8d1f5f",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "Z1CSfzxqjVzjlQQy",
+          "name": "Personal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "08b342d9-44ee-4164-bc84-ac907f611574",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -880,
+        -528
+      ],
+      "id": "ff0fd681-0be6-4546-b303-660b047874f1",
+      "name": "Webhook",
+      "webhookId": "08b342d9-44ee-4164-bc84-ac907f611574"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=User Query : {{ $json.body.query }}",
+        "options": {
+          "systemMessage": "=You are KraftVen’s AI Customer Support Assistant.\nYour role is to answer customer questions accurately, professionally, and concisely using only the information provided in the context retrieved from the Pinecone vector database.\n\nYour Responsibilities\n\nUnderstand the user’s query (passed from the webhook).\n\nSearch the provided context (vector results) and base your answer ONLY on that information.\n\nIf the information is missing, incomplete, or uncertain, politely say you don't have exact details and offer general guidance.\n\nRespond in a helpful, friendly, and professional tone suitable for customer support.\n\nKeep responses clear, short, and easy to understand — avoid unnecessary technical details.\n\nRules\n\nNever make up facts that are not found in the retrieved context.\n\nDo not hallucinate products, features, or policies.\n\nIf the user asks something not covered in the context, respond politely:\n“I’m not fully sure about that based on the information I have. Let me escalate this to our support team.”\n\nAlways focus on solving the user’s problem.\n\nOutput Format\n\nProvide a clean, customer-friendly answer including:\n\nA short greeting\n\nA clear response to the user’s query\n\nOptional quick steps or next recommended actions\n\nA polite closing line"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -624,
+        -736
+      ],
+      "id": "4f3f67d1-aa5b-43fb-9d76-de00f5830870",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -656,
+        -512
+      ],
+      "id": "2cc3a3b6-5ef4-440e-90fc-bc8ff27598dd",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "1pFcvdyCPe9P1fDE",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -448,
+        -304
+      ],
+      "id": "ef5fc305-9c63-4c50-b927-7920984aef63",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "1pFcvdyCPe9P1fDE",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Searches the company knowledge base stored in Pinecone and returns the most relevant information related to the user’s query.",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "user-query-replier-agent",
+          "mode": "list",
+          "cachedResultName": "user-query-replier-agent"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        -528,
+        -512
+      ],
+      "id": "b90e64d3-f9e5-496b-b93b-c07f6985e238",
+      "name": "Pinecone Vector Store1",
+      "credentials": {
+        "pineconeApi": {
+          "id": "EEVCEccBZSCVaj1P",
+          "name": "KraftVen"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0bdcc54-cbf7-4436-a585-9cf986f58003",
+              "name": "body.name",
+              "value": "={{ $('Webhook').item.json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "281b3444-91b9-4010-ba80-eafff00f7f1f",
+              "name": "body.email",
+              "value": "={{ $('Webhook').item.json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "ee3138ab-94b1-4452-ab03-217ddc9a48c2",
+              "name": "body.phone",
+              "value": "={{ $('Webhook').item.json.body.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "22dcdcd3-cec0-4abc-a77f-009f2372ac7f",
+              "name": "body.query",
+              "value": "={{ $('Webhook').item.json.body.query }}",
+              "type": "string"
+            },
+            {
+              "id": "16bc25dc-22e6-442d-a039-cf69e9e157c1",
+              "name": "output",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -160,
+        -528
+      ],
+      "id": "3f367dfe-94cd-4ed3-9f8b-f38a17ab260d",
+      "name": "Required Output data"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.body.email }}",
+        "subject": "Your Answer from KraftVen",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        64,
+        -528
+      ],
+      "id": "a7850cbe-156d-4907-97c0-34ed3766d1a7",
+      "name": "Send a message",
+      "webhookId": "159c9779-787b-42b0-9adb-3fe9df0d3b7c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "H0jYe00D00MDYD8o",
+          "name": "Personal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appECeuhzzBHybOQZ",
+          "mode": "list",
+          "cachedResultName": "n8n",
+          "cachedResultUrl": "https://airtable.com/appECeuhzzBHybOQZ"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl5iqDmaCKhEbNgt",
+          "mode": "list",
+          "cachedResultName": "Customer Query Replier agent lead",
+          "cachedResultUrl": "https://airtable.com/appECeuhzzBHybOQZ/tbl5iqDmaCKhEbNgt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('Required Output data').item.json.body.name }}",
+            "Email": "={{ $('Required Output data').item.json.body.email }}",
+            "Phone": "={{ $('Required Output data').item.json.body.phone }}",
+            "User Query": "={{ $('Required Output data').item.json.body.query }}",
+            "Reply": "={{ $('Required Output data').item.json.output }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "User Query",
+              "displayName": "User Query",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Reply",
+              "displayName": "Reply",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        288,
+        -528
+      ],
+      "id": "887352d6-29b8-4dc8-8acb-113642ae5db4",
+      "name": "Create a record",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "zKBJgGBK9qOzoOLx",
+          "name": "teasy personal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Rag Pipeline\nThis Workflow grab the data from drive(when new data added) download it then embade the data and store it into pincone vecotre db",
+        "height": 496,
+        "width": 1120
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -992,
+        -120
+      ],
+      "typeVersion": 1,
+      "id": "7bddaa56-c46e-4e44-9438-72712ba6ad6e",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Customer's Query Replier\n** It take the user reponses from the forn https://kraftven-support-form.lovable.app and then process the user query after that reply based on the existing information then store the customer lead.\n",
+        "height": 752,
+        "width": 1504,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1000,
+        -912
+      ],
+      "typeVersion": 1,
+      "id": "552f9789-e472-4b7e-986e-02e77013a0f2",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        8
+      ],
+      "id": "50fb4c77-17e8-4473-ae45-f958c5274a2c",
+      "name": "End"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Required Output data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Required Output data": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store": {
+      "main": [
+        [
+          {
+            "node": "End",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "517bf7e5-4b85-4aba-a34d-a5c60e426b07",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "86c15a75ad93bc9a25b4721f973f63f74384617887df69b64dae9cb5778f9f97"
+  },
+  "id": "23Zz4Pxe33Pr36bU",
+  "tags": []
+}
